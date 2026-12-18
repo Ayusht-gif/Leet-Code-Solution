@@ -1,0 +1,77 @@
+class Solution {
+public:
+    using ll = long long;
+
+    struct Line {
+        ll m, b;
+
+        ll eval(ll x) {
+            return m * x + b;
+        }
+    };
+
+    bool bad(Line a, Line b, Line c) {
+        return (__int128)(b.b - a.b) * (b.m - c.m)
+             >= (__int128)(c.b - b.b) * (a.m - b.m);
+    }
+
+    long long minimumCost(vector<int>& nums,
+                          vector<int>& cost, int k) {
+
+        int n = nums.size();
+
+        vector<ll> p(n + 1, 0), c(n + 1, 0);
+
+        for (int i = 1; i <= n; i++) {
+            p[i] = p[i - 1] + nums[i - 1];
+            c[i] = c[i - 1] + cost[i - 1];
+        }
+
+        const ll INF = LLONG_MAX / 4;
+
+        vector<ll> prev(n + 1, INF);
+        vector<ll> curr(n + 1, INF);
+
+        prev[0] = 0;
+
+        ll ans = INF;
+
+        for (int g = 1; g <= n; g++) {
+
+            deque<Line> hull;
+
+            fill(curr.begin(), curr.end(), INF);
+
+            for (int i = g; i <= n; i++) {
+
+                Line nw = {
+                    -c[i - 1],
+                    prev[i - 1]
+                };
+
+                while (hull.size() >= 2 &&
+                       bad(hull[hull.size() - 2],
+                           hull.back(), nw)) {
+                    hull.pop_back();
+                }
+
+                hull.push_back(nw);
+
+                ll x = p[i] + 1LL * k * g;
+
+                while (hull.size() >= 2 &&
+                       hull[0].eval(x) >= hull[1].eval(x)) {
+                    hull.pop_front();
+                }
+
+                curr[i] = x * c[i] + hull.front().eval(x);
+            }
+
+            ans = min(ans, curr[n]);
+
+            prev.swap(curr);
+        }
+
+        return ans;
+    }
+};
